@@ -155,8 +155,9 @@ function layoutStage() {
   }
   for (const c of [el.photo, el.dither]) { c.style.width = dw + 'px'; c.style.height = dh + 'px'; }
   el.stage.classList.toggle('zoomed', zoom !== 'fit');
-  el.photo.style.visibility = photo ? 'visible' : 'hidden';
-  el.photo.style.opacity = photoOpacity;
+  // Compare always shows the original photo at full opacity, whatever the photo/bg settings
+  el.photo.style.visibility = photo || compare ? 'visible' : 'hidden';
+  el.photo.style.opacity = compare ? 1 : photoOpacity;
   el.dither.style.visibility = compare ? 'hidden' : 'visible';
   el.box.classList.toggle('checker', stageBg === 'checker');
   el.box.style.backgroundColor = stageBg === 'checker' ? '' : stageBg;
