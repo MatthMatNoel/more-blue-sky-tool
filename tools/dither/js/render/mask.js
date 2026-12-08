@@ -1,7 +1,7 @@
 // Layer masks: tone band + rectangular region. Soft edges are resolved with blue noise.
 
-import { smoothstep } from './util.js';
-import { blueNoise, BLUE_N } from './matrices.js';
+import { smoothstep } from '../../../../shared/js/dither/util.js';
+import { blueNoise, BLUE_N } from '../../../../shared/js/dither/matrices.js';
 
 /** Returns fn(t, xNorm, yNorm) → mask value 0..1 */
 export function makeMask(l) {

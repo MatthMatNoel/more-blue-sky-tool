@@ -1,7 +1,7 @@
 // Composite visible layers into one transparent canvas. Per-layer cache: only changed layers re-render.
 
 import { drawLayer } from './layers.js';
-import { makeCanvas } from './util.js';
+import { makeCanvas } from '../../../../shared/js/dither/util.js';
 
 const COMPOSITE_ONLY = new Set(['id', 'name', 'visible', 'opacity', 'blend']);
 

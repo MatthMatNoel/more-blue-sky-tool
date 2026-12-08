@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Font Dither — More Blue Sky</title>
+  <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="../../shared/css/ui.css">
+  <link rel="stylesheet" href="css/font.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">More Blue Sky <span>/</span> <b>Font</b></a>
+
+    <div class="group">
+      <button class="btn" id="btn-open" title="Ouvrir une font TTF, OTF ou WOFF (ou glisser-déposer)">Ouvrir font…</button>
+      <input type="file" id="file-input" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" hidden>
+      <span class="font-name" id="font-name">—</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="group">
+      <button class="btn icon ghost" id="btn-undo" title="Annuler (⌘Z)">↶</button>
+      <button class="btn icon ghost" id="btn-redo" title="Rétablir (⇧⌘Z)">↷</button>
+    </div>
+
+    <div class="group">
+      <button class="btn" id="btn-png" title="Aperçu en PNG transparent">PNG</button>
+      <input class="input export-name" id="export-name" spellcheck="false" title="Nom de la font exportée">
+      <button class="btn primary" id="btn-export" title="Télécharger la font modifiée (.otf) (⌘E)">Exporter OTF</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="side left">
+      <section class="block">
+        <div class="block-head"><span class="label">Texte</span></div>
+        <textarea class="text-input" id="text" rows="6" spellcheck="false"></textarea>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><span class="label">Font</span></div>
+        <dl class="font-info" id="font-info"></dl>
+        <p class="note">L’export garde les caractères, les chasses et les métriques. Le crénage et les ligatures ne sont pas copiés.</p>
+      </section>
+
+      <section class="block grow">
+        <div class="block-head">
+          <span class="label">Presets</span>
+          <div class="row-actions">
+            <button class="btn ghost" id="btn-preset-import" title="Importer un fichier JSON">Import</button>
+            <button class="btn ghost" id="btn-preset-export" title="Exporter mes presets en JSON">Export</button>
+            <input type="file" id="preset-file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <form class="preset-save" id="preset-save">
+          <input class="input" id="preset-name" placeholder="Nom du preset" maxlength="40" autocomplete="off">
+          <button class="btn" type="submit">Sauver</button>
+        </form>
+        <ul class="preset-list" id="preset-list"></ul>
+      </section>
+    </aside>
+
+    <section class="stage-wrap">
+      <div class="stage font-stage" id="stage">
+        <canvas id="preview"></canvas>
+        <div class="drop-hint">Déposer une font</div>
+      </div>
+      <footer class="stagebar">
+        <div class="group">
+          <span class="label">Taille</span>
+          <input type="range" id="size" min="24" max="480" step="1" value="120">
+        </div>
+        <div class="group">
+          <span class="label">Interligne</span>
+          <input type="range" id="leading" min="0.7" max="2" step="0.01" value="1.1">
+        </div>
+        <div class="group">
+          <span class="label">Encre</span>
+          <div class="seg" id="seg-ink">
+            <button data-v="#ffffff" title="Blanc"><i style="background:#fff"></i></button>
+            <button data-v="#000000" title="Noir"><i style="background:#000"></i></button>
+            <button data-v="#1257ff" title="Bleu"><i style="background:#1257ff"></i></button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label">Fond</span>
+          <div class="seg" id="seg-bg">
+            <button data-v="#1257ff" title="Bleu"><i style="background:#1257ff"></i></button>
+            <button data-v="#000000" title="Noir"><i style="background:#000"></i></button>
+            <button data-v="#ffffff" title="Blanc"><i style="background:#fff"></i></button>
+            <button data-v="checker" title="Transparent">▦</button>
+          </div>
+        </div>
+        <button class="btn" id="btn-outline" aria-pressed="false" title="Contour de la font originale (O)">Contour</button>
+        <button class="btn" id="btn-compare" title="Maintenir Espace pour voir l’original">Comparer</button>
+        <div class="spacer"></div>
+        <span class="status" id="status"></span>
+      </footer>
+    </section>
+
+    <aside class="side right">
+      <div class="param-head">
+        <div class="param-title">Style</div>
+        <div class="row-actions">
+          <button class="btn" id="btn-random" title="Paramètres aléatoires (R)">Random</button>
+          <button class="btn" id="btn-random-algo" title="Algorithme + paramètres aléatoires (⇧R)">Random+</button>
+        </div>
+      </div>
+      <div class="params" id="params"></div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

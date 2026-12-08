@@ -1,0 +1,28 @@
+/* Font-tool specific styles. Shared UI lives in shared/css/ui.css. */
+
+.font-name { color: var(--ink-2); font-size: var(--fs-sm); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.export-name { width: 170px; }
+
+.text-input {
+  width: 100%; resize: vertical; min-height: 90px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--panel);
+  padding: 8px; font-size: var(--fs-sm); line-height: 1.4; outline: none;
+}
+.text-input:focus { border-color: var(--accent); }
+
+.font-info { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: var(--fs-sm); }
+.font-info dt { color: var(--ink-3); }
+.font-info dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note { margin: 0; font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.45; }
+
+.param-title { font-size: var(--fs-lg); }
+
+.font-stage { display: block; padding: 0; position: relative; }
+.font-stage canvas { display: block; width: 100%; }
+.font-stage.checker {
+  background-color: #fff;
+  background-image: linear-gradient(45deg, #e6e6e6 25%, transparent 25%), linear-gradient(-45deg, #e6e6e6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e6e6e6 75%), linear-gradient(-45deg, transparent 75%, #e6e6e6 75%);
+  background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.stagebar input[type="range"] { width: 90px; }

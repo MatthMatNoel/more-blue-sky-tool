@@ -1,12 +1,12 @@
 // Draw one layer (ink only, transparent background) onto a canvas.
 
 import { ALGOS, CHARSETS } from '../schema.js';
-import { bayer } from './matrices.js';
+import { bayer } from '../../../../shared/js/dither/matrices.js';
 import { getToneField, sampleGrid, boxAvg } from './tone.js';
-import { ditherGrid } from './binary.js';
+import { ditherGrid } from '../../../../shared/js/dither/binary.js';
 import { makeMask, maskPass } from './mask.js';
-import { glyphSet, glyphAt, G } from './glyphs.js';
-import { hexToRgb, makeCanvas, mulberry32 } from './util.js';
+import { glyphSet, glyphAt, G } from '../../../../shared/js/dither/glyphs.js';
+import { hexToRgb, makeCanvas, mulberry32 } from '../../../../shared/js/dither/util.js';
 
 /**
  * @param {CanvasRenderingContext2D} ctx target, size = src.W*scale × src.H*scale, cleared

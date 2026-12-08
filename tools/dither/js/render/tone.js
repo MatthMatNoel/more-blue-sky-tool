@@ -1,6 +1,6 @@
 // Source image → tone field (Float32, 0..1) + summed-area table for O(1) box averages.
 
-import { clamp01 } from './util.js';
+import { clamp01 } from '../../../../shared/js/dither/util.js';
 
 const cache = new Map(); // key → { tone, sat }
 const MAX_CACHE = 10;

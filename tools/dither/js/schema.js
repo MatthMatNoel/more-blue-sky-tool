@@ -1,3 +1,5 @@
+import { CHARSETS } from '../../../shared/js/dither/charsets.js';
+
 // Single source of truth for layer parameters.
 // UI controls, defaults, randomize and preset migration are all derived from PARAMS.
 // To add a parameter: add one entry here. Old presets get its default automatically.
@@ -22,14 +24,7 @@ export const ALGOS = {
   ascii:     { label: 'ASCII', family: 'ascii' },
 };
 
-export const CHARSETS = {
-  standard: ' .:-=+*#%@',
-  dense: ' .\'`^",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
-  blocks: ' ░▒▓█',
-  binary: ' 01',
-  dots: ' ·•●',
-  lines: ' -=≡',
-};
+export { CHARSETS };
 
 const fam = (...f) => (l) => f.includes(ALGOS[l.algo]?.family);
 const isPixel = fam('binary', 'diffusion');
@@ -101,6 +96,26 @@ export const PARAMS = [
 ];
 
 export const PARAM_BY_KEY = Object.fromEntries(PARAMS.map((p) => [p.key, p]));
+
+/** Config for the shared param panel (shared/js/ui/params.js). */
+export const PANEL_SCHEMA = {
+  params: PARAMS,
+  groups: GROUPS,
+  closedGroups: ['Mask'],
+  algos: ALGOS,
+  familyLabels: { binary: 'Ordered / noise', diffusion: 'Error diffusion', halftone: 'Shapes', tiles: 'Shapes', dashes: 'Shapes', ascii: 'Shapes' },
+  help: {
+    cell: 'Taille d’une cellule en pixels de travail',
+    source: 'Canal utilisé pour la densité. Cloud = blancheur, isole les nuages du ciel bleu',
+    toneMin: 'Le calque n’apparaît que dans cette plage de tons',
+    maskSoft: 'Transition tramée aux bords de la plage',
+    region: 'Limite le calque à un rectangle',
+    knockout: 'Efface les calques du dessous dans la région',
+    charDither: 'Mélange les caractères voisins pour des dégradés plus doux',
+    diffusion: 'Quantité d’erreur propagée',
+    variation: 'Mélange aléatoire de motifs voisins',
+  },
+};
 
 export function defaultLayer(overrides = {}) {
   const l = { id: uid(), name: 'Layer', visible: true };

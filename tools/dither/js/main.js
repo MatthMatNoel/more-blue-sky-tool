@@ -1,14 +1,14 @@
 // Dither tool — bootstrap and wiring.
 
-import { defaultLayer, normalizeLayer, randomizeLayer, uid } from './schema.js';
+import { defaultLayer, normalizeLayer, randomizeLayer, uid, coerce, PANEL_SCHEMA } from './schema.js';
 import { createStore } from './state.js';
 import { Compositor, renderExport } from './render/compositor.js';
 import { clearToneCache } from './render/tone.js';
-import { blueNoise } from './render/matrices.js';
-import { createParamPanel } from './ui/params.js';
+import { blueNoise } from '../../../shared/js/dither/matrices.js';
+import { createParamPanel } from '../../../shared/js/ui/params.js';
 import { renderLayerList } from './ui/layerList.js';
-import { renderPresetList } from './ui/presetList.js';
-import { addUserPreset, deleteUserPreset, instantiate, exportPresetsJSON, importPresetsJSON } from './presets.js';
+import { renderPresetList } from '../../../shared/js/ui/presetList.js';
+import { BUILTIN, loadUserPresets, addUserPreset, deleteUserPreset, instantiate, exportPresetsJSON, importPresetsJSON } from './presets.js';
 
 const SAMPLES = [
   { name: 'clouds-01', url: '../../assets/samples/clouds-01.jpg' },
@@ -244,11 +244,18 @@ const presetActions = {
   },
 };
 
-function refreshPresets() { renderPresetList(el.presetList, presetActions); }
+function refreshPresets() {
+  renderPresetList(el.presetList, {
+    builtin: BUILTIN,
+    user: loadUserPresets(),
+    meta: (p) => String(p.layers.length),
+    actions: presetActions,
+  });
+}
 
 // ── UI sync ─────────────────────────────────────────────────────────
 
-const panel = createParamPanel(el.params, setParam);
+const panel = createParamPanel(el.params, PANEL_SCHEMA, setParam, coerce);
 
 function refreshLayersUI() {
   renderLayerList(el.layerList, state.layers, state.selectedId, layerActions);
@@ -332,8 +339,8 @@ function bindEvents() {
       const n = importPresetsJSON(await f.text());
       refreshPresets();
       toast(`${n} preset${n > 1 ? 's' : ''} importé${n > 1 ? 's' : ''}`);
-    } catch {
-      toast('JSON invalide');
+    } catch (err) {
+      toast(err.message?.startsWith('Presets for') ? 'Ces presets viennent d’un autre tool' : 'JSON invalide');
     }
   });
 

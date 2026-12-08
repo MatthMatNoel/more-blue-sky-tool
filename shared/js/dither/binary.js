@@ -15,9 +15,10 @@ const KERNELS = {
 
 /**
  * @param {Float32Array} g grid tone
+ * @param {number} ox, oy global grid offset, so ordered patterns line up across separate grids (font glyphs)
  * @returns {Uint8Array} 1 = ink
  */
-export function ditherGrid(l, g, gw, gh) {
+export function ditherGrid(l, g, gw, gh, ox = 0, oy = 0) {
   const out = new Uint8Array(gw * gh);
   const algo = l.algo;
 
@@ -31,18 +32,19 @@ export function ditherGrid(l, g, gw, gh) {
     case 'bayer': {
       const n = parseInt(l.matrix, 10);
       const m = bayer(n);
-      thr = (x, y) => m[(y % n) * n + (x % n)];
+      const k = n - 1;
+      thr = (x, y) => m[((y + oy) & k) * n + ((x + ox) & k)];
       break;
     }
     case 'cluster': {
       const m = cluster();
-      thr = (x, y) => m[(y & 7) * 8 + (x & 7)];
+      thr = (x, y) => m[((y + oy) & 7) * 8 + ((x + ox) & 7)];
       break;
     }
     case 'bluenoise': {
       const m = blueNoise();
       const k = BLUE_N - 1;
-      thr = (x, y) => m[(y & k) * BLUE_N + (x & k)];
+      thr = (x, y) => m[((y + oy) & k) * BLUE_N + ((x + ox) & k)];
       break;
     }
     case 'noise': {

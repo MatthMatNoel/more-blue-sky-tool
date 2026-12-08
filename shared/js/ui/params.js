@@ -1,39 +1,36 @@
-// Parameter panel, generated from schema PARAMS. Built once; sync() updates values + visibility.
-// Double-click a label to reset that param to its default.
+// Parameter panel generated from a param schema. Built once; sync() updates values + visibility.
+// Shared by every tool. Double-click a label to reset that param to its default.
+//
+// schema = {
+//   params: [{ key, group, type: number|enum|bool|color|text, label, default, ... , when(values) }],
+//   groups: ['Algorithm', ...], closedGroups: ['Mask'],
+//   algos: { key: { label, family } }, familyLabels: { family: 'Section title' },  // for the 'algo' param
+//   help: { key: 'tooltip' }, swatches: ['#fff', ...],
+// }
 
-import { PARAMS, GROUPS, ALGOS, isVisible, coerce } from '../schema.js';
-
-const SWATCHES = ['#ffffff', '#000000', '#1257ff', '#1a1aff', '#5aa0ff', '#f2c9a6', '#d0507e'];
-const FAMILY_LABELS = { binary: 'Ordered / noise', diffusion: 'Error diffusion', halftone: 'Shapes', tiles: 'Shapes', dashes: 'Shapes', ascii: 'Shapes' };
-
-const HELP = {
-  cell: 'Taille d’une cellule en pixels de travail',
-  source: 'Canal utilisé pour la densité. Cloud = blancheur, isole les nuages du ciel bleu',
-  toneMin: 'Le calque n’apparaît que dans cette plage de tons',
-  maskSoft: 'Transition tramée aux bords de la plage',
-  region: 'Limite le calque à un rectangle',
-  knockout: 'Efface les calques du dessous dans la région',
-  charDither: 'Mélange les caractères voisins pour des dégradés plus doux',
-  diffusion: 'Quantité d’erreur propagée',
-  variation: 'Mélange aléatoire de motifs voisins',
-};
+const isVisible = (p, values) => !p.when || p.when(values);
 
 /**
  * @param {HTMLElement} root
+ * @param {object} schema
  * @param {(key:string, value:any, opts:{coalesce:boolean}) => void} onChange
+ * @param {(p:object, v:any) => any} coerce schema-aware value coercion
  */
-export function createParamPanel(root, onChange) {
+export function createParamPanel(root, schema, onChange, coerce) {
+  const { params: PARAMS, groups: GROUPS, closedGroups = [], help: HELP = {} } = schema;
+  const SWATCHES = schema.swatches || ['#ffffff', '#000000', '#1257ff', '#1a1aff', '#5aa0ff', '#f2c9a6', '#d0507e'];
+  const ctx = { HELP, SWATCHES, coerce, schema };
   const rows = new Map(); // key → { row, set(v) }
   root.innerHTML = '';
 
   for (const group of GROUPS) {
     const det = document.createElement('details');
     det.className = 'pgroup';
-    det.open = group !== 'Mask';
+    det.open = !closedGroups.includes(group);
     det.innerHTML = `<summary class="label">${group}</summary><div class="rows"></div>`;
     const box = det.querySelector('.rows');
     for (const p of PARAMS.filter((x) => x.group === group)) {
-      const r = p.key === 'algo' ? algoControl(p, onChange) : control(p, onChange);
+      const r = p.key === 'algo' && schema.algos ? algoControl(p, onChange, schema) : control(p, onChange, ctx);
       rows.set(p.key, r);
       box.appendChild(r.row);
     }
@@ -52,7 +49,7 @@ export function createParamPanel(root, onChange) {
   };
 }
 
-function rowShell(p, full = false) {
+function rowShell(p, full, HELP) {
   const row = document.createElement('div');
   row.className = 'prow' + (full ? ' full' : '');
   const label = document.createElement('label');
@@ -62,11 +59,11 @@ function rowShell(p, full = false) {
   return { row, label };
 }
 
-function control(p, onChange) {
+function control(p, onChange, { HELP, SWATCHES, coerce }) {
   const emit = (v, coalesce = false) => onChange(p.key, coerce(p, v), { coalesce });
 
   if (p.type === 'number') {
-    const { row, label } = rowShell(p);
+    const { row, label } = rowShell(p, false, HELP);
     const range = document.createElement('input');
     range.type = 'range';
     range.min = p.min; range.max = p.max; range.step = p.step;
@@ -94,7 +91,7 @@ function control(p, onChange) {
   }
 
   if (p.type === 'enum' && p.options.length <= 4) {
-    const { row, label } = rowShell(p, true);
+    const { row, label } = rowShell(p, true, HELP);
     const seg = document.createElement('div');
     seg.className = 'seg';
     const btns = p.options.map((o) => {
@@ -112,7 +109,7 @@ function control(p, onChange) {
   }
 
   if (p.type === 'enum') {
-    const { row, label } = rowShell(p, true);
+    const { row, label } = rowShell(p, true, HELP);
     const sel = document.createElement('select');
     sel.className = 'input';
     for (const o of p.options) sel.add(new Option(p.optionLabels?.[o] || o, o));
@@ -123,7 +120,7 @@ function control(p, onChange) {
   }
 
   if (p.type === 'bool') {
-    const { row, label } = rowShell(p, true);
+    const { row, label } = rowShell(p, true, HELP);
     const t = document.createElement('button');
     t.type = 'button';
     t.className = 'toggle';
@@ -135,7 +132,7 @@ function control(p, onChange) {
   }
 
   if (p.type === 'text') {
-    const { row, label } = rowShell(p, true);
+    const { row, label } = rowShell(p, true, HELP);
     const inp = document.createElement('input');
     inp.className = 'input';
     inp.spellcheck = false;
@@ -148,7 +145,7 @@ function control(p, onChange) {
   }
 
   if (p.type === 'color') {
-    const { row, label } = rowShell(p, true);
+    const { row, label } = rowShell(p, true, HELP);
     const wrap = document.createElement('div');
     wrap.className = 'color-row';
     const pick = document.createElement('input');
@@ -182,14 +179,14 @@ function control(p, onChange) {
   }
 }
 
-function algoControl(p, onChange) {
+function algoControl(p, onChange, { algos: ALGOS, familyLabels: FAMILY_LABELS = {} }) {
   const row = document.createElement('div');
   row.className = 'algo-grid';
   const btns = {};
   let lastFam = null;
   for (const [k, a] of Object.entries(ALGOS)) {
-    const famLabel = FAMILY_LABELS[a.family];
-    if (famLabel !== lastFam) {
+    const famLabel = FAMILY_LABELS[a.family] || '';
+    if (famLabel && famLabel !== lastFam) {
       const f = document.createElement('div');
       f.className = 'fam';
       f.textContent = famLabel;

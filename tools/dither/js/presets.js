@@ -3,6 +3,7 @@
 // so presets stay valid when params are added, renamed (missing → default) or removed (ignored).
 
 import { normalizeLayer, uid } from './schema.js';
+import { createPresetStore } from '../../../shared/js/presetStore.js';
 
 const STORE_KEY = 'mbs.dither.presets';
 export const PRESET_FORMAT = 1;
@@ -59,65 +60,19 @@ export const BUILTIN = [
   },
 ];
 
-export function loadUserPresets() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
-    return Array.isArray(raw) ? raw.filter(validPreset) : [];
-  } catch {
-    return [];
-  }
-}
+const store = createPresetStore({ key: STORE_KEY, app: 'mbs-dither', format: PRESET_FORMAT, validate: (p) => Array.isArray(p.layers) });
 
-function saveUserPresets(list) {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(list));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function validPreset(p) {
-  return p && typeof p.name === 'string' && Array.isArray(p.layers);
-}
+export const loadUserPresets = store.load;
+export const deleteUserPreset = store.remove;
+export const exportPresetsJSON = store.exportJSON;
+export const importPresetsJSON = store.importJSON;
 
 /** Strip runtime ids; store only meaningful values. */
-function serializeLayers(layers) {
-  return layers.map(({ id, ...rest }) => rest);
-}
-
 export function addUserPreset(name, layers) {
-  const list = loadUserPresets();
-  const existing = list.find((p) => p.name === name);
-  const entry = { id: existing?.id || 'u-' + uid(), name, format: PRESET_FORMAT, savedAt: Date.now(), layers: serializeLayers(layers) };
-  const next = existing ? list.map((p) => (p.id === existing.id ? entry : p)) : [...list, entry];
-  saveUserPresets(next);
-  return entry;
-}
-
-export function deleteUserPreset(id) {
-  saveUserPresets(loadUserPresets().filter((p) => p.id !== id));
+  return store.add(name, { layers: layers.map(({ id, ...rest }) => rest) });
 }
 
 /** Turn any preset into a fresh, valid layer stack (new ids). */
 export function instantiate(preset) {
   return preset.layers.map((raw) => normalizeLayer({ ...raw, id: uid() }));
-}
-
-export function exportPresetsJSON() {
-  return JSON.stringify({ app: 'mbs-dither', format: PRESET_FORMAT, presets: loadUserPresets() }, null, 2);
-}
-
-/** Merge presets from a JSON file. Same name → replaced. Returns count imported. */
-export function importPresetsJSON(text) {
-  const data = JSON.parse(text);
-  const incoming = (Array.isArray(data) ? data : data.presets || [data]).filter(validPreset);
-  const list = loadUserPresets();
-  for (const p of incoming) {
-    const entry = { id: 'u-' + uid(), name: p.name, format: PRESET_FORMAT, savedAt: Date.now(), layers: p.layers };
-    const i = list.findIndex((x) => x.name === p.name);
-    if (i >= 0) list[i] = entry; else list.push(entry);
-  }
-  saveUserPresets(list);
-  return incoming.length;
 }

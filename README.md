@@ -2,7 +2,9 @@
 
 Collection of small visual tools. Plain HTML/CSS/JS (ES modules), no build step.
 
-## Run
+Online: https://matthmatnoel.github.io/more-blue-sky-tool/
+
+## Run locally
 
 ```bash
 python3 -m http.server 5173
@@ -15,14 +17,21 @@ Open http://localhost:5173. (ES modules need a local server; opening the file di
 ```
 index.html            hub listing all tools
 shared/
-  css/base.css        design tokens, font, buttons — used by every tool
+  css/base.css        design tokens, font, buttons
+  css/ui.css          tool layout: top bar, panels, stage, param controls
+  js/dither/          dithering primitives: matrices, blue noise, error diffusion, tile glyphs, ASCII ramps
+  js/ui/              schema-driven param panel, preset list
+  js/presetStore.js   localStorage presets + JSON import/export
+  vendor/opentype/    opentype.js 1.3.4 (MIT)
   fonts/              Absans
+  favicon.svg
 assets/samples/       test images
 tools/
   dither/             01 — dithering layers over a photo
+  font/               02 — dither / pixelate a font, export OTF
 ```
 
-Add a new tool: create `tools/<name>/index.html`, link `../../shared/css/base.css`, add it to the list in `index.html`.
+Add a new tool: create `tools/<name>/index.html`, link `../../shared/css/base.css` + `ui.css`, describe its params in a `schema.js` (same shape as the others) to get the param panel and presets for free, then add it to the list in `index.html`.
 
 ## Tool 01 — Dither
 
@@ -54,3 +63,13 @@ Stack dithering layers over a photo, export only the dither as a transparent PNG
 - `presets.js` — built-in + user presets, JSON import/export.
 - `render/` — tone field + summed-area table, matrices, binary/diffusion, glyphs, layer drawing, cached compositor.
 - `ui/` — param panel, layer list, preset list.
+
+## Tool 02 — Font
+
+Load a font (TTF, OTF, WOFF — not WOFF2), apply a dither / pixel style, preview any text, download the modified font as `.otf`.
+
+- **How it works**: each glyph is rasterized on a grid (`Grid` = cells per em) anchored on the baseline, so patterns line up from letter to letter. Cells are dithered, then rebuilt as vector shapes (merged rectangles, circles, diamonds, crosses, tiles, or ASCII characters taken from the font itself).
+- **Shading**: Solid, Gradient (angle, from → to), Core (dense in the middle of strokes), Edge (dense on the outline).
+- **Export**: keeps unicode mapping, advance widths and vertical metrics. Kerning and ligatures are not copied (the preview doesn't apply kerning either, so it matches the export).
+- **Presets**: same system as Dither (`mbs.font.presets`), JSON import/export.
+- Shortcuts: Space (hold) original · O outline · R / Shift+R randomize · ⌘Z undo · ⌘E export.
