@@ -7,6 +7,7 @@ import { clearToneCache } from './render/tone.js';
 import { blueNoise } from '../../../shared/js/dither/matrices.js';
 import { createParamPanel } from '../../../shared/js/ui/params.js';
 import { renderLayerList } from './ui/layerList.js';
+import { isMobile, setupMobileTabs, onLongPress, saveFile } from '../../../shared/js/ui/mobile.js';
 import { renderPresetList } from '../../../shared/js/ui/presetList.js';
 import { BUILTIN, loadUserPresets, addUserPreset, deleteUserPreset, instantiate, exportPresetsJSON, importPresetsJSON } from './presets.js';
 
@@ -44,13 +45,7 @@ function toast(msg) {
   toast.t = setTimeout(() => el.toast.classList.remove('show'), 1800);
 }
 
-function download(blob, filename) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
+const download = saveFile; // share sheet on phones, normal download elsewhere
 
 function nextLayerName() {
   const nums = state.layers.map((l) => parseInt(/^Layer (\d+)$/.exec(l.name)?.[1] || 0, 10));
@@ -393,6 +388,16 @@ function bindEvents() {
 // ── boot ────────────────────────────────────────────────────────────
 
 bindEvents();
+setupMobileTabs(document.querySelector('.layout'), [
+  { label: 'Calques · Presets', panel: document.querySelector('.side.left') },
+  { label: 'Réglages', panel: document.querySelector('.side.right') },
+]);
+onLongPress(el.stage, () => store.setView({ compare: true }), () => store.setView({ compare: false }));
+if (isMobile()) {
+  // lighter working size on phones: faster preview, same look
+  state.workingSize = 1200;
+  $('sel-working').value = '1200';
+}
 refreshLayersUI();
 refreshPresets();
 layoutStage();

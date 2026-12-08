@@ -6,6 +6,7 @@ import { parseFont, fontLabel, buildFont } from './fontio.js';
 import { BUILTIN, loadUserPresets, addUserPreset, deleteUserPreset, exportPresetsJSON, importPresetsJSON, presetParams } from './presets.js';
 import { createParamPanel } from '../../../shared/js/ui/params.js';
 import { renderPresetList } from '../../../shared/js/ui/presetList.js';
+import { isMobile, setupMobileTabs, onLongPress, saveFile } from '../../../shared/js/ui/mobile.js';
 
 const SAMPLE_FONT = { name: 'Absans-Regular.woff', url: '../../shared/fonts/Absans-Regular.woff' };
 const SESSION_KEY = 'mbs.font.session';
@@ -18,10 +19,11 @@ const el = {
 };
 
 const session = restoreSession();
+const DEFAULT_SIZE = isMobile() ? 40 : 120;
 const state = {
   params: normalizeParams(session.params || defaults()),
   text: session.text ?? DEFAULT_TEXT,
-  view: { size: 120, leading: 1.1, ink: '#ffffff', bg: '#1257ff', outline: false, compare: false, ...(session.view || {}) },
+  view: { size: DEFAULT_SIZE, leading: 1.1, ink: '#ffffff', bg: '#1257ff', outline: false, compare: false, ...(session.view || {}) },
   font: null,
   fontFile: '',
 };
@@ -35,13 +37,7 @@ function toast(msg) {
   toast.t = setTimeout(() => el.toast.classList.remove('show'), 2200);
 }
 
-function download(blob, filename) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
+const download = saveFile; // share sheet on phones, normal download elsewhere
 
 function saveSession() {
   try {
@@ -376,6 +372,11 @@ function bindEvents() {
 // ── boot ────────────────────────────────────────────────────────────
 
 bindEvents();
+setupMobileTabs(document.querySelector('.layout'), [
+  { label: 'Texte · Presets', panel: document.querySelector('.side.left') },
+  { label: 'Style', panel: document.querySelector('.side.right') },
+]);
+onLongPress(el.stage, () => setView({ compare: true }), () => setView({ compare: false }));
 panel.sync(state.params);
 refreshPresets();
 updateUndo();

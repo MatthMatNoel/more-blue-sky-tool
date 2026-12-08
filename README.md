@@ -4,6 +4,8 @@ Collection of small visual tools. Plain HTML/CSS/JS (ES modules), no build step.
 
 Online: https://matthmatnoel.github.io/more-blue-sky-tool/
 
+Works on phones too: preview on top, panels in tabs below (tap the active tab to hide them), long-press the preview to compare, exports open the share sheet.
+
 ## Run locally
 
 ```bash
@@ -20,7 +22,7 @@ shared/
   css/base.css        design tokens, font, buttons
   css/ui.css          tool layout: top bar, panels, stage, param controls
   js/dither/          dithering primitives: matrices, blue noise, error diffusion, tile glyphs, ASCII ramps
-  js/ui/              schema-driven param panel, preset list
+  js/ui/              schema-driven param panel, preset list, phone helpers (tabs, long-press, share sheet)
   js/presetStore.js   localStorage presets + JSON import/export
   vendor/opentype/    opentype.js 1.3.4 (MIT)
   fonts/              Absans
