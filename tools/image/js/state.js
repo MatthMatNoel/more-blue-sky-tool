@@ -2,7 +2,7 @@
 
 import { defaultLayer, normalizeLayer } from './schema.js';
 
-const SESSION_KEY = 'mbs.dither.session';
+const SESSION_KEY = 'mbs.dither.session'; // old name kept on purpose (see presets.js)
 const HISTORY_MAX = 100;
 
 export function createStore() {

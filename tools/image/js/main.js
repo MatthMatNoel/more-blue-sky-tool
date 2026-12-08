@@ -1,4 +1,4 @@
-// Dither tool — bootstrap and wiring.
+// Image tool — bootstrap and wiring.
 
 import { defaultLayer, normalizeLayer, randomizeLayer, uid, coerce, PANEL_SCHEMA } from './schema.js';
 import { createStore } from './state.js';

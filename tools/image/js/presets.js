@@ -5,6 +5,7 @@
 import { normalizeLayer, uid } from './schema.js';
 import { createPresetStore } from '../../../shared/js/presetStore.js';
 
+// Storage keys keep the old "dither" name so presets saved before the rename still load.
 const STORE_KEY = 'mbs.dither.presets';
 export const PRESET_FORMAT = 1;
 

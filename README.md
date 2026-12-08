@@ -27,13 +27,13 @@ shared/
   favicon.svg
 assets/samples/       test images
 tools/
-  dither/             01 — dithering layers over a photo
+  image/              01 — dithering layers over a photo
   font/               02 — dither / pixelate a font, export OTF
 ```
 
 Add a new tool: create `tools/<name>/index.html`, link `../../shared/css/base.css` + `ui.css`, describe its params in a `schema.js` (same shape as the others) to get the param panel and presets for free, then add it to the list in `index.html`.
 
-## Tool 01 — Dither
+## Tool 01 — Image
 
 Stack dithering layers over a photo, export only the dither as a transparent PNG.
 
@@ -56,7 +56,7 @@ Stack dithering layers over a photo, export only the dither as a transparent PNG
 | ⌘E | export PNG |
 | double-click a label | reset param |
 
-### Code map (`tools/dither/js`)
+### Code map (`tools/image/js`)
 
 - `schema.js` — every layer param (single source of truth: UI, defaults, randomize, preset migration). Add a param here.
 - `state.js` — store, undo/redo, session autosave.
@@ -71,5 +71,5 @@ Load a font (TTF, OTF, WOFF — not WOFF2), apply a dither / pixel style, previe
 - **How it works**: each glyph is rasterized on a grid (`Grid` = cells per em) anchored on the baseline, so patterns line up from letter to letter. Cells are dithered, then rebuilt as vector shapes (merged rectangles, circles, diamonds, crosses, tiles, or ASCII characters taken from the font itself).
 - **Shading**: Solid, Gradient (angle, from → to), Core (dense in the middle of strokes), Edge (dense on the outline).
 - **Export**: keeps unicode mapping, advance widths and vertical metrics. Kerning and ligatures are not copied (the preview doesn't apply kerning either, so it matches the export).
-- **Presets**: same system as Dither (`mbs.font.presets`), JSON import/export.
+- **Presets**: same system as Image (`mbs.font.presets`), JSON import/export.
 - Shortcuts: Space (hold) original · O outline · R / Shift+R randomize · ⌘Z undo · ⌘E export.
