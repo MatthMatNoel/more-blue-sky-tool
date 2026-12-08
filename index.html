@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>More Blue Sky — Tools</title>
+  <link rel="stylesheet" href="shared/css/base.css">
+  <style>
+    body { display: flex; align-items: flex-start; justify-content: center; padding: 80px 24px; }
+    main { width: 100%; max-width: 720px; }
+    h1 { font-weight: 400; font-size: 40px; letter-spacing: -0.02em; margin: 0 0 8px; }
+    p.lead { color: var(--ink-2); margin: 0 0 48px; }
+    ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line-strong); }
+    li a {
+      display: grid; grid-template-columns: 48px 1fr auto; align-items: baseline; gap: 16px;
+      padding: 20px 0; border-bottom: 1px solid var(--line-strong); text-decoration: none;
+    }
+    li a:hover .name { color: var(--accent); }
+    .num { color: var(--ink-3); font-family: var(--mono); font-size: var(--fs-sm); }
+    .name { font-size: 22px; }
+    .desc { color: var(--ink-2); font-size: var(--fs-sm); }
+    li.soon a { pointer-events: none; opacity: .4; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>More Blue Sky</h1>
+    <p class="lead">Outils visuels.</p>
+    <ul>
+      <li><a href="tools/dither/"><span class="num">01</span><span class="name">Dither</span><span class="desc">Calques de dithering sur photo, export PNG transparent</span></a></li>
+      <li class="soon"><a><span class="num">02</span><span class="name">—</span><span class="desc">À venir</span></a></li>
+    </ul>
+  </main>
+</body>
+</html>

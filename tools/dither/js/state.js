@@ -1,0 +1,102 @@
+// App state + undo/redo history. Subscribers re-render on change.
+
+import { defaultLayer, normalizeLayer } from './schema.js';
+
+const SESSION_KEY = 'mbs.dither.session';
+const HISTORY_MAX = 100;
+
+export function createStore() {
+  const listeners = new Set();
+  const initial = restoreSession() || {
+    layers: [defaultLayer({ name: 'Layer 1' })],
+    selectedId: null,
+  };
+  const state = {
+    layers: initial.layers,
+    selectedId: initial.selectedId || initial.layers[0]?.id || null,
+    view: { photo: true, photoOpacity: 1, compare: false, zoom: 'fit', stageBg: 'checker' },
+    workingSize: 1600,
+    exportScale: 2,
+    image: null, // { id, name, W, H, data, bitmap }
+  };
+
+  let past = [];
+  let future = [];
+  let pendingSnapshot = null;
+  let commitTimer = null;
+
+  const snapshot = () => JSON.stringify({ layers: state.layers, selectedId: state.selectedId });
+
+  function emit(what) {
+    for (const fn of listeners) fn(state, what);
+  }
+
+  return {
+    state,
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    emit,
+
+    /** Mutate layer stack. `coalesce` merges rapid changes (slider drags) into one undo step. */
+    update(mutator, { coalesce = false } = {}) {
+      if (!pendingSnapshot) pendingSnapshot = snapshot();
+      mutator(state);
+      clearTimeout(commitTimer);
+      if (coalesce) commitTimer = setTimeout(commit, 400);
+      else commit();
+      emit('layers');
+    },
+
+    setView(patch) { Object.assign(state.view, patch); emit('view'); },
+    setGlobal(patch) { Object.assign(state, patch); emit('global'); },
+
+    undo() {
+      flush();
+      if (!past.length) return;
+      future.push(snapshot());
+      apply(past.pop());
+    },
+    redo() {
+      flush();
+      if (!future.length) return;
+      past.push(snapshot());
+      apply(future.pop());
+    },
+    canUndo: () => past.length > 0 || !!pendingSnapshot,
+    canRedo: () => future.length > 0,
+  };
+
+  function commit() {
+    if (!pendingSnapshot) return;
+    if (pendingSnapshot !== snapshot()) {
+      past.push(pendingSnapshot);
+      if (past.length > HISTORY_MAX) past.shift();
+      future = [];
+    }
+    pendingSnapshot = null;
+    saveSession(state);
+  }
+  function flush() { clearTimeout(commitTimer); commit(); }
+  function apply(json) {
+    const s = JSON.parse(json);
+    state.layers = s.layers.map(normalizeLayer);
+    state.selectedId = s.selectedId;
+    saveSession(state);
+    emit('layers');
+  }
+}
+
+function saveSession(state) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ layers: state.layers, selectedId: state.selectedId }));
+  } catch { /* storage unavailable */ }
+}
+
+function restoreSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+    if (!s || !Array.isArray(s.layers) || !s.layers.length) return null;
+    return { layers: s.layers.map(normalizeLayer), selectedId: s.selectedId };
+  } catch {
+    return null;
+  }
+}

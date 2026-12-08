@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dither — More Blue Sky</title>
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="css/dither.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../">More Blue Sky <span>/</span> <b>Dither</b></a>
+
+    <div class="group">
+      <button class="btn" id="btn-open" title="Ouvrir une image (ou glisser-déposer)">Ouvrir…</button>
+      <select class="input" id="sel-sample" title="Images de test"></select>
+      <input type="file" id="file-input" accept="image/*" hidden>
+    </div>
+
+    <div class="group">
+      <span class="label">Résolution</span>
+      <select class="input" id="sel-working" title="Taille de travail (côté long). Preview et export utilisent la même grille.">
+        <option value="800">800</option>
+        <option value="1200">1200</option>
+        <option value="1600" selected>1600</option>
+        <option value="2400">2400</option>
+        <option value="0">Originale</option>
+      </select>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="group">
+      <button class="btn icon ghost" id="btn-undo" title="Annuler (⌘Z)">↶</button>
+      <button class="btn icon ghost" id="btn-redo" title="Rétablir (⇧⌘Z)">↷</button>
+    </div>
+
+    <div class="group">
+      <select class="input" id="sel-export-scale" title="Échelle d’export">
+        <option value="1">×1</option>
+        <option value="2" selected>×2</option>
+        <option value="4">×4</option>
+        <option value="8">×8</option>
+      </select>
+      <button class="btn primary" id="btn-export" title="PNG transparent, calques de dithering uniquement (⌘E)">Exporter PNG</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: layers + presets -->
+    <aside class="side left">
+      <section class="block">
+        <div class="block-head">
+          <span class="label">Calques</span>
+          <div class="row-actions">
+            <button class="btn icon ghost" id="btn-add-layer" title="Nouveau calque">+</button>
+          </div>
+        </div>
+        <ul class="layer-list" id="layer-list"></ul>
+      </section>
+
+      <section class="block grow">
+        <div class="block-head">
+          <span class="label">Presets</span>
+          <div class="row-actions">
+            <button class="btn ghost" id="btn-preset-import" title="Importer un fichier JSON">Import</button>
+            <button class="btn ghost" id="btn-preset-export" title="Exporter mes presets en JSON">Export</button>
+            <input type="file" id="preset-file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <form class="preset-save" id="preset-save">
+          <input class="input" id="preset-name" placeholder="Nom du preset" maxlength="40" autocomplete="off">
+          <button class="btn" type="submit">Sauver</button>
+        </form>
+        <div class="preset-hint">Clic = remplacer · <b>+</b> = ajouter les calques</div>
+        <ul class="preset-list" id="preset-list"></ul>
+      </section>
+    </aside>
+
+    <!-- Center: stage -->
+    <section class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="canvas-box" id="canvas-box">
+          <canvas id="photo"></canvas>
+          <canvas id="dither"></canvas>
+        </div>
+        <div class="drop-hint" id="drop-hint">Déposer une image</div>
+      </div>
+      <footer class="stagebar">
+        <div class="group">
+          <button class="btn" id="btn-photo" aria-pressed="true" title="Afficher la photo (H)">Photo</button>
+          <input type="range" id="photo-opacity" min="0" max="1" step="0.01" value="1" title="Opacité photo">
+        </div>
+        <div class="group">
+          <span class="label">Fond</span>
+          <div class="seg" id="seg-bg">
+            <button data-v="checker" title="Transparent">▦</button>
+            <button data-v="#000000" title="Noir"><i style="background:#000"></i></button>
+            <button data-v="#ffffff" title="Blanc"><i style="background:#fff"></i></button>
+            <button data-v="#1257ff" title="Bleu"><i style="background:#1257ff"></i></button>
+          </div>
+        </div>
+        <div class="group">
+          <button class="btn" id="btn-compare" title="Maintenir Espace pour comparer">Comparer</button>
+        </div>
+        <div class="spacer"></div>
+        <span class="status" id="status"></span>
+        <div class="group">
+          <div class="seg" id="seg-zoom">
+            <button data-v="fit">Fit</button>
+            <button data-v="1">1:1</button>
+            <button data-v="2">2:1</button>
+            <button data-v="4">4:1</button>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Right: params -->
+    <aside class="side right">
+      <div class="param-head">
+        <input class="layer-name" id="layer-name" maxlength="40" spellcheck="false">
+        <div class="row-actions">
+          <button class="btn" id="btn-random" title="Paramètres aléatoires (R) — garde couleur et masque">Random</button>
+          <button class="btn" id="btn-random-algo" title="Algorithme + paramètres aléatoires (⇧R)">Random+</button>
+        </div>
+      </div>
+      <div class="params" id="params"></div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
