@@ -360,19 +360,25 @@ function bindEvents() {
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo(); return; }
     if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); exportPNG(); return; }
     if (typing || mod) return;
-    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); store.setView({ compare: true }); }
+    if (e.code === 'Space') {
+      // preventDefault also stops Space from "clicking" the focused button
+      e.preventDefault();
+      if (!e.repeat) store.setView({ compare: true });
+    }
     else if (e.key === 'h' || e.key === 'H') store.setView({ photo: !state.view.photo });
     else if (e.key === 'r') randomize(false);
     else if (e.key === 'R') randomize(true);
     else if (e.key === 'n') addLayer();
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.type !== 'range') {
       const i = state.layers.findIndex((l) => l.id === state.selectedId);
       const j = Math.max(0, Math.min(state.layers.length - 1, i + (e.key === 'ArrowUp' ? -1 : 1)));
       if (j !== i) { e.preventDefault(); layerActions.select(state.layers[j].id); }
     }
   });
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && state.view.compare) store.setView({ compare: false });
+    if (e.code !== 'Space') return;
+    if (!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.type === 'range') e.preventDefault();
+    if (state.view.compare) store.setView({ compare: false });
   });
 }
 

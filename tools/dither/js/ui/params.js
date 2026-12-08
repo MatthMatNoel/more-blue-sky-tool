@@ -101,6 +101,7 @@ function control(p, onChange) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = p.optionLabels?.[o] || o;
+      b.title = b.textContent;
       b.addEventListener('click', () => emit(o));
       seg.appendChild(b);
       return b;
@@ -157,7 +158,9 @@ function control(p, onChange) {
     hex.spellcheck = false;
     pick.addEventListener('input', () => emit(pick.value, true));
     hex.addEventListener('change', () => emit(hex.value.startsWith('#') ? hex.value : '#' + hex.value));
-    wrap.append(pick, hex);
+    const swatches = document.createElement('div');
+    swatches.className = 'swatches';
+    wrap.append(pick, hex, swatches);
     for (const c of SWATCHES) {
       const s = document.createElement('button');
       s.type = 'button';
@@ -165,7 +168,7 @@ function control(p, onChange) {
       s.style.background = c;
       s.title = c;
       s.addEventListener('click', () => emit(c));
-      wrap.appendChild(s);
+      swatches.appendChild(s);
     }
     label.addEventListener('dblclick', () => emit(p.default));
     row.appendChild(wrap);

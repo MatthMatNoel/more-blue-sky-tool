@@ -65,7 +65,7 @@ export const PARAMS = [
   { key: 'angle', group: 'Shape', type: 'number', label: 'Angle', min: 0, max: 180, step: 1, default: 0, unit: '°', when: fam('halftone', 'dashes') },
   { key: 'sizeMin', group: 'Shape', type: 'number', label: 'Size min', min: 0, max: 1, step: 0.01, default: 0, when: fam('halftone') },
   { key: 'sizeMax', group: 'Shape', type: 'number', label: 'Size max', min: 0, max: 1.6, step: 0.01, default: 1.05, when: fam('halftone') },
-  { key: 'tileSet', group: 'Shape', type: 'enum', label: 'Tile set', default: 'geometric', options: ['geometric', 'pinwheel', 'blocks', 'mixed'], when: fam('tiles') },
+  { key: 'tileSet', group: 'Shape', type: 'enum', label: 'Tile set', default: 'geometric', options: ['geometric', 'pinwheel', 'blocks', 'mixed'], optionLabels: { geometric: 'Geo', pinwheel: 'Pinwheel', blocks: 'Blocks', mixed: 'Mixed' }, when: fam('tiles') },
   { key: 'variation', group: 'Shape', type: 'number', label: 'Variation', min: 0, max: 1, step: 0.01, default: 0.25, when: fam('tiles') },
   { key: 'gridLines', group: 'Shape', type: 'bool', label: 'Grid lines', default: false, when: fam('tiles') },
   { key: 'flow', group: 'Shape', type: 'enum', label: 'Flow', default: 'fixed', options: ['fixed', 'radial', 'swirl'], when: fam('dashes') },

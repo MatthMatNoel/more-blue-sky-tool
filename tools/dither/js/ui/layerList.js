@@ -23,7 +23,7 @@ export function renderLayerList(ul, layers, selectedId, actions) {
     const name = li.querySelector('.lname');
     name.textContent = l.name;
     const small = document.createElement('small');
-    small.textContent = ALGOS[l.algo].label.split(' ')[0];
+    small.textContent = ALGOS[l.algo].label.replace(/ \(.*\)$/, '');
     name.appendChild(small);
 
     li.addEventListener('click', (e) => {
