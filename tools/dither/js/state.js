@@ -14,7 +14,7 @@ export function createStore() {
   const state = {
     layers: initial.layers,
     selectedId: initial.selectedId || initial.layers[0]?.id || null,
-    view: { photo: true, photoOpacity: 1, compare: false, zoom: 'fit', stageBg: 'checker' },
+    view: { photo: false, photoOpacity: 1, compare: false, zoom: 'fit', stageBg: '#1257ff' },
     workingSize: 1600,
     exportScale: 2,
     image: null, // { id, name, W, H, data, bitmap }

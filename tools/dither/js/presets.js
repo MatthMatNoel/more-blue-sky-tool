@@ -19,8 +19,18 @@ export const BUILTIN = [
   {
     id: 'b-fine-coarse', name: 'Fine + coarse band', builtin: true,
     layers: [
-      { name: 'Coarse band', algo: 'bayer', matrix: '2', cell: 22, gap: 0.22, source: 'cloud', contrast: 0.2, region: true, rx: 0, ry: 56, rw: 100, rh: 18 },
-      { name: 'Cut band', algo: 'threshold', cell: 4, brightness: 1, contrast: 1, region: true, rx: 0, ry: 56, rw: 100, rh: 18, blend: 'destination-out' },
+      { name: 'Coarse band', algo: 'bayer', matrix: '2', cell: 22, gap: 0.22, source: 'cloud', contrast: 0.2, region: true, knockout: true, rx: 0, ry: 56, rw: 100, rh: 18 },
+      { name: 'Fine', algo: 'bluenoise', cell: 3, source: 'cloud', contrast: 0.25 },
+    ],
+  },
+  {
+    id: 'b-ascii', name: 'ASCII sky', builtin: true,
+    layers: [{ name: 'ASCII', algo: 'ascii', charset: 'standard', cell: 9, charScale: 1.2, font: 'mono', source: 'cloud', contrast: 0.3 }],
+  },
+  {
+    id: 'b-ascii-band', name: 'ASCII band', builtin: true,
+    layers: [
+      { name: 'ASCII band', algo: 'ascii', charset: 'binary', cell: 14, charScale: 1.1, source: 'cloud', contrast: 0.4, region: true, knockout: true, rx: 0, ry: 38, rw: 100, rh: 16 },
       { name: 'Fine', algo: 'bluenoise', cell: 3, source: 'cloud', contrast: 0.25 },
     ],
   },

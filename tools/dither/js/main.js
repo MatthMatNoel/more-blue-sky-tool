@@ -384,3 +384,5 @@ refreshPresets();
 layoutStage();
 blueNoise(); // warm up the generator before the first render
 loadSample(0);
+// ASCII layers draw with Absans: re-render once the web font is ready
+document.fonts.load('16px "Absans"').then(() => { compositor.clear(); scheduleRender(); });

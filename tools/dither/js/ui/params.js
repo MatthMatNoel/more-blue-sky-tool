@@ -4,7 +4,7 @@
 import { PARAMS, GROUPS, ALGOS, isVisible, coerce } from '../schema.js';
 
 const SWATCHES = ['#ffffff', '#000000', '#1257ff', '#1a1aff', '#5aa0ff', '#f2c9a6', '#d0507e'];
-const FAMILY_LABELS = { binary: 'Ordered / noise', diffusion: 'Error diffusion', halftone: 'Shapes', tiles: 'Shapes', dashes: 'Shapes' };
+const FAMILY_LABELS = { binary: 'Ordered / noise', diffusion: 'Error diffusion', halftone: 'Shapes', tiles: 'Shapes', dashes: 'Shapes', ascii: 'Shapes' };
 
 const HELP = {
   cell: 'Taille d’une cellule en pixels de travail',
@@ -12,6 +12,8 @@ const HELP = {
   toneMin: 'Le calque n’apparaît que dans cette plage de tons',
   maskSoft: 'Transition tramée aux bords de la plage',
   region: 'Limite le calque à un rectangle',
+  knockout: 'Efface les calques du dessous dans la région',
+  charDither: 'Mélange les caractères voisins pour des dégradés plus doux',
   diffusion: 'Quantité d’erreur propagée',
   variation: 'Mélange aléatoire de motifs voisins',
 };
@@ -129,6 +131,19 @@ function control(p, onChange) {
     label.addEventListener('dblclick', () => emit(p.default));
     row.appendChild(t);
     return { row, set(v) { cur = v; t.classList.toggle('on', v); } };
+  }
+
+  if (p.type === 'text') {
+    const { row, label } = rowShell(p, true);
+    const inp = document.createElement('input');
+    inp.className = 'input';
+    inp.spellcheck = false;
+    inp.maxLength = p.maxLength || 64;
+    inp.title = 'Du plus clair au plus dense';
+    inp.addEventListener('input', () => inp.value && emit(inp.value, true));
+    label.addEventListener('dblclick', () => emit(p.default));
+    row.appendChild(inp);
+    return { row, set(v) { if (document.activeElement !== inp) inp.value = v; } };
   }
 
   if (p.type === 'color') {

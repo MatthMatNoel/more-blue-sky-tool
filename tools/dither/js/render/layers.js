@@ -1,6 +1,7 @@
 // Draw one layer (ink only, transparent background) onto a canvas.
 
-import { ALGOS } from '../schema.js';
+import { ALGOS, CHARSETS } from '../schema.js';
+import { bayer } from './matrices.js';
 import { getToneField, sampleGrid, boxAvg } from './tone.js';
 import { ditherGrid } from './binary.js';
 import { makeMask, maskPass } from './mask.js';
@@ -23,7 +24,36 @@ export function drawLayer(ctx, l, src, scale) {
   else if (family === 'halftone') drawHalftone(ctx, l, field, scale);
   else if (family === 'tiles') drawTiles(ctx, l, field, scale);
   else if (family === 'dashes') drawDashes(ctx, l, field, scale);
+  else if (family === 'ascii') drawAscii(ctx, l, field, scale);
   ctx.restore();
+}
+
+// ── ascii ────────────────────────────────────────────────────────────
+
+const FONTS = { mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', absans: '"Absans", sans-serif' };
+const BAYER4 = bayer(4);
+
+function drawAscii(ctx, l, field, scale) {
+  const cell = l.cell;
+  const { g, gw, gh } = sampleGrid(field, cell);
+  const ramp = Array.from(l.charset === 'custom' ? l.chars : CHARSETS[l.charset]);
+  const n = ramp.length;
+  const mask = makeMask(l);
+  const cs = cell * scale;
+  ctx.font = `${Math.max(1, cs * l.charScale)}px ${FONTS[l.font]}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let gy = 0; gy < gh; gy++) {
+    for (let gx = 0; gx < gw; gx++) {
+      const t = g[gy * gw + gx];
+      if (!maskPass(mask(t, (gx + 0.5) * cell / field.W, (gy + 0.5) * cell / field.H), gx, gy)) continue;
+      const off = l.charDither ? BAYER4[(gy & 3) * 4 + (gx & 3)] : 0.5;
+      const idx = Math.max(0, Math.min(n - 1, Math.floor(t * (n - 1) + off)));
+      const ch = ramp[idx];
+      if (ch === ' ') continue;
+      ctx.fillText(ch, (gx + 0.5) * cs, (gy + 0.5) * cs);
+    }
+  }
 }
 
 // ── binary / diffusion ───────────────────────────────────────────────

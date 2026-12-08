@@ -30,6 +30,7 @@ export class Compositor {
       alive.add(l.id);
       if (!l.visible || l.opacity <= 0) continue;
       const canvas = this.layerCanvas(l, src, scale);
+      if (l.region && l.knockout) knockout(ctx, l, W, H);
       ctx.globalAlpha = l.opacity;
       ctx.globalCompositeOperation = l.blend;
       ctx.imageSmoothingEnabled = false;
@@ -56,6 +57,20 @@ export class Compositor {
   clear() {
     this.cache.clear();
   }
+}
+
+/** Clear the layers below inside the layer's region (or outside it when inverted). */
+function knockout(ctx, l, W, H) {
+  const x = (l.rx / 100) * W, y = (l.ry / 100) * H;
+  const w = (l.rw / 100) * W, h = (l.rh / 100) * H;
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  if (l.regionInvert) ctx.rect(0, 0, W, H);
+  ctx.rect(x, y, w, h);
+  ctx.fill('evenodd');
+  ctx.restore();
 }
 
 /** One-off full render for export (no cache pollution). */

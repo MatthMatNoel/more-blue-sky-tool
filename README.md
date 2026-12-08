@@ -28,9 +28,9 @@ Add a new tool: create `tools/<name>/index.html`, link `../../shared/css/base.cs
 
 Stack dithering layers over a photo, export only the dither as a transparent PNG.
 
-- **Algorithms**: threshold, Bayer, clustered dot, blue noise, white noise, 6 error-diffusion kernels, halftone (6 dot shapes, angle), pattern tiles (geometric / pinwheel / blocks), dashes with fixed / radial / swirl flow.
+- **Algorithms**: threshold, Bayer, clustered dot, blue noise, white noise, 6 error-diffusion kernels, halftone (6 dot shapes, angle), pattern tiles (geometric / pinwheel / blocks), dashes with fixed / radial / swirl flow, ASCII (charsets or custom chars).
 - **Tone source**: `Cloud (whiteness)` = min(R,G,B) — isolates white clouds from blue sky.
-- **Masks per layer**: tone range (with dithered softness) and rectangular region. Combine with blend `Erase below` to cut bands.
+- **Masks per layer**: tone range (with dithered softness) and rectangular region. `Hide below` (on by default) clears the layers underneath inside the region.
 - **Working resolution**: preview and export use the same grid, so export = preview. Export scale ×1–×8 (nearest neighbour for pixels, vector-sharp for shapes).
 - **Presets**: saved in the browser (localStorage), export/import as JSON. Presets go through `normalizeLayer()` on load, so they keep working when params are added or changed — missing values get defaults, unknown ones are ignored.
 

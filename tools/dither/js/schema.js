@@ -19,6 +19,16 @@ export const ALGOS = {
   halftone:  { label: 'Halftone', family: 'halftone' },
   tiles:     { label: 'Pattern tiles', family: 'tiles' },
   dashes:    { label: 'Dashes / flow', family: 'dashes' },
+  ascii:     { label: 'ASCII', family: 'ascii' },
+};
+
+export const CHARSETS = {
+  standard: ' .:-=+*#%@',
+  dense: ' .\'`^",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
+  blocks: ' ░▒▓█',
+  binary: ' 01',
+  dots: ' ·•●',
+  lines: ' -=≡',
 };
 
 const fam = (...f) => (l) => f.includes(ALGOS[l.algo]?.family);
@@ -64,6 +74,11 @@ export const PARAMS = [
   { key: 'dashLength', group: 'Shape', type: 'number', label: 'Length', min: 0, max: 4, step: 0.01, default: 1.6, when: fam('dashes') },
   { key: 'dashWidth', group: 'Shape', type: 'number', label: 'Thickness', min: 0.05, max: 1, step: 0.01, default: 0.45, when: fam('dashes') },
   { key: 'jitter', group: 'Shape', type: 'number', label: 'Jitter', min: 0, max: 1, step: 0.01, default: 0.3, when: fam('dashes') },
+  { key: 'charset', group: 'Shape', type: 'enum', label: 'Charset', default: 'standard', options: [...Object.keys(CHARSETS), 'custom'], when: fam('ascii') },
+  { key: 'chars', group: 'Shape', type: 'text', label: 'Chars', default: ' .oO@', maxLength: 64, when: (l) => l.algo === 'ascii' && l.charset === 'custom' },
+  { key: 'font', group: 'Shape', type: 'enum', label: 'Font', default: 'mono', options: ['mono', 'absans'], optionLabels: { mono: 'Mono', absans: 'Absans' }, when: fam('ascii') },
+  { key: 'charScale', group: 'Shape', type: 'number', label: 'Char size', min: 0.4, max: 2, step: 0.01, default: 1.15, when: fam('ascii') },
+  { key: 'charDither', group: 'Shape', type: 'bool', label: 'Dither ramp', default: true, when: fam('ascii') },
 
   // ── Mask
   { key: 'toneMin', group: 'Mask', type: 'number', label: 'Tone min', min: 0, max: 1, step: 0.01, default: 0, random: false },
@@ -75,6 +90,7 @@ export const PARAMS = [
   { key: 'rw', group: 'Mask', type: 'number', label: 'Width', min: 0, max: 100, step: 1, default: 100, unit: '%', random: false, when: (l) => l.region },
   { key: 'rh', group: 'Mask', type: 'number', label: 'Height', min: 0, max: 100, step: 1, default: 20, unit: '%', random: false, when: (l) => l.region },
   { key: 'regionInvert', group: 'Mask', type: 'bool', label: 'Invert region', default: false, random: false, when: (l) => l.region },
+  { key: 'knockout', group: 'Mask', type: 'bool', label: 'Hide below', default: true, random: false, when: (l) => l.region },
 
   // ── Color
   { key: 'color', group: 'Color', type: 'color', label: 'Ink', default: '#ffffff', random: false },
@@ -116,6 +132,8 @@ export function coerce(p, v) {
     }
     case 'bool':
       return typeof v === 'boolean' ? v : p.default;
+    case 'text':
+      return typeof v === 'string' && v.length ? v.slice(0, p.maxLength || 64) : p.default;
     case 'color':
       return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : p.default;
   }
