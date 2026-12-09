@@ -17,6 +17,7 @@ export function createStore() {
     view: { photo: false, photoOpacity: 1, compare: false, zoom: 'fit', stageBg: '#1257ff' },
     workingSize: 1600,
     exportScale: 2,
+    exportFormat: 'png', // png | svg
     image: null, // { id, name, W, H, data, bitmap }
   };
 

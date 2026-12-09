@@ -37,7 +37,7 @@ Add a new tool: create `tools/<name>/index.html`, link `../../shared/css/base.cs
 
 ## Tool 01 — Image
 
-Stack dithering layers over a photo, export only the dither as a transparent PNG.
+Stack dithering layers over a photo, export only the dither as a transparent PNG or a vector SVG (real shapes, strokes and text; one group per layer, touching pixels merged into one outline like Illustrator’s Unite, blend modes and masks kept).
 
 - **Algorithms**: threshold, Bayer, clustered dot, blue noise, white noise, 6 error-diffusion kernels, halftone (6 dot shapes, angle), pattern tiles (geometric / pinwheel / blocks), dashes with fixed / radial / swirl flow, ASCII (charsets or custom chars).
 - **Tone source**: `Cloud (whiteness)` = min(R,G,B) — isolates white clouds from blue sky.
@@ -55,7 +55,7 @@ Stack dithering layers over a photo, export only the dither as a transparent PNG
 | N | new layer |
 | ↑ ↓ | select layer |
 | ⌘Z / ⇧⌘Z | undo / redo |
-| ⌘E | export PNG |
+| ⌘E | export (PNG or SVG) |
 | double-click a label | reset param |
 
 ### Code map (`tools/image/js`)
@@ -63,7 +63,7 @@ Stack dithering layers over a photo, export only the dither as a transparent PNG
 - `schema.js` — every layer param (single source of truth: UI, defaults, randomize, preset migration). Add a param here.
 - `state.js` — store, undo/redo, session autosave.
 - `presets.js` — built-in + user presets, JSON import/export.
-- `render/` — tone field + summed-area table, matrices, binary/diffusion, glyphs, layer drawing, cached compositor.
+- `render/` — tone field + summed-area table, matrices, binary/diffusion, glyphs, layer shapes (`layers.js`) sent to a pen: canvas (`pens.js` → preview / PNG) or SVG (`svg.js` → vector export), cached compositor.
 - `ui/` — param panel, layer list, preset list.
 
 ## Tool 02 — Font

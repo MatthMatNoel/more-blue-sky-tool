@@ -8,6 +8,7 @@ import { ditherGrid } from '../../../shared/js/dither/binary.js';
 import { bayer } from '../../../shared/js/dither/matrices.js';
 import { glyphSet, glyphAt, G } from '../../../shared/js/dither/glyphs.js';
 import { mulberry32 } from '../../../shared/js/dither/util.js';
+import { bitsToRects } from '../../../shared/js/dither/rects.js';
 
 const K = 0.5522847498; // cubic circle constant
 const BAYER4 = bayer(4);
@@ -209,7 +210,7 @@ function shape(out, kind, cx, cy, h) {
 function emitPixels(out, on, gw, gh, cell, p, X0, Y0) {
   if (p.pixelShape === 'square' && p.gap === 0) {
     // merge into rectangles → far fewer contours, no hairline seams
-    bitsToRects(out, on, gw, gh, (c0, r0, c1, r1) => rect(out, X0(c0), Y0(r1 - 1), X0(c1), Y0(r0 - 1)));
+    bitsToRects(on, gw, gh, (c0, r0, c1, r1) => rect(out, X0(c0), Y0(r1 - 1), X0(c1), Y0(r0 - 1)));
     return;
   }
   const h = (cell * (1 - p.gap)) / 2;
@@ -241,34 +242,7 @@ function emitTiles(out, tone, gw, gh, cell, p, X0, Y0, gx0, gy1) {
   }
   // sub-pixel (col, row) → font units; row 0 is the top of the grid
   const left = X0(0), top = Y0(0) + cell;
-  bitsToRects(out, bits, bw, bh, (c0, r0, c1, r1) => rect(out, left + c0 * sub, top - r1 * sub, left + c1 * sub, top - r0 * sub));
-}
-
-/**
- * Cover a bitmap with few rectangles: horizontal runs, merged downwards when identical.
- * emit(c0, r0, c1, r1) with exclusive ends, rows top → bottom.
- */
-function bitsToRects(out, bits, w, h, emit) {
-  let open = new Map(); // "c0,c1" → r0
-  for (let r = 0; r <= h; r++) {
-    const next = new Map();
-    if (r < h) {
-      let c = 0;
-      while (c < w) {
-        if (!bits[r * w + c]) { c++; continue; }
-        const s = c;
-        while (c < w && bits[r * w + c]) c++;
-        const key = s + ',' + c;
-        next.set(key, open.has(key) ? open.get(key) : r);
-      }
-    }
-    for (const [key, r0] of open) {
-      if (next.has(key)) continue;
-      const [c0, c1] = key.split(',').map(Number);
-      emit(c0, r0, c1, r);
-    }
-    open = next;
-  }
+  bitsToRects(bits, bw, bh, (c0, r0, c1, r1) => rect(out, left + c0 * sub, top - r1 * sub, left + c1 * sub, top - r0 * sub));
 }
 
 function emitAscii(out, tone, gw, gh, cell, p, X0, Y0, font, gx0, gy1) {

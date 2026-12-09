@@ -3,6 +3,7 @@
 import { defaultLayer, normalizeLayer, randomizeLayer, uid, coerce, PANEL_SCHEMA } from './schema.js';
 import { createStore } from './state.js';
 import { Compositor, renderExport } from './render/compositor.js';
+import { renderSVG } from './render/svg.js';
 import { clearToneCache } from './render/tone.js';
 import { blueNoise } from '../../../shared/js/dither/matrices.js';
 import { createParamPanel } from '../../../shared/js/ui/params.js';
@@ -117,7 +118,28 @@ function updateStatus() {
   if (!state.image) return;
   const { W, H } = state.image;
   const { w, h } = exportSize();
-  el.status.textContent = `${W}×${H} · ${lastRenderMs.toFixed(0)} ms · export ${w}×${h}`;
+  el.status.textContent = state.exportFormat === 'svg'
+    ? `${W}×${H} · ${lastRenderMs.toFixed(0)} ms · export SVG ${W * state.exportScale}×${H * state.exportScale}`
+    : `${W}×${H} · ${lastRenderMs.toFixed(0)} ms · export ${w}×${h}`;
+}
+
+function exportFile() {
+  return state.exportFormat === 'svg' ? exportSVG() : exportPNG();
+}
+
+/** Vector export: real shapes, no canvas size limit. Scale only sets the document size. */
+async function exportSVG() {
+  if (!state.image) return;
+  el.status.textContent = 'Export SVG…';
+  await new Promise((r) => setTimeout(r, 20));
+  const s = state.exportScale;
+  const svg = renderSVG(state.layers, state.image, s);
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  const { W, H } = state.image;
+  await download(blob, `${state.image.name}-dither-${W * s}x${H * s}.svg`);
+  const mb = blob.size / 1048576;
+  toast(`SVG exporté · ${mb >= 1 ? mb.toFixed(1) + ' Mo' : Math.ceil(blob.size / 1024) + ' Ko'}${mb > 20 ? ' (lourd : grossis Cell size)' : ''}`);
+  updateStatus();
 }
 
 async function exportPNG() {
@@ -287,7 +309,8 @@ function bindEvents() {
 
   $('sel-working').addEventListener('change', (e) => { state.workingSize = +e.target.value; buildSource(); });
   $('sel-export-scale').addEventListener('change', (e) => store.setGlobal({ exportScale: +e.target.value }));
-  $('btn-export').addEventListener('click', exportPNG);
+  $('btn-export').addEventListener('click', exportFile);
+  $('sel-export-format').addEventListener('change', (e) => store.setGlobal({ exportFormat: e.target.value }));
 
   // drag & drop image
   ['dragenter', 'dragover'].forEach((t) => el.stage.addEventListener(t, (e) => {
@@ -361,7 +384,7 @@ function bindEvents() {
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range';
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? store.redo() : store.undo(); return; }
-    if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); exportPNG(); return; }
+    if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); exportFile(); return; }
     if (typing || mod) return;
     if (e.code === 'Space') {
       // preventDefault also stops Space from "clicking" the focused button

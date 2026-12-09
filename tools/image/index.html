@@ -44,7 +44,11 @@
         <option value="4">×4</option>
         <option value="8">×8</option>
       </select>
-      <button class="btn primary" id="btn-export" title="PNG transparent, calques de dithering uniquement (⌘E)">Exporter PNG</button>
+      <select class="input" id="sel-export-format" title="PNG = pixels · SVG = vecteurs (formes, traits, texte)">
+        <option value="png" selected>PNG</option>
+        <option value="svg">SVG</option>
+      </select>
+      <button class="btn primary" id="btn-export" title="Fond transparent, calques de dithering uniquement (⌘E)">Exporter</button>
     </div>
   </header>
 
