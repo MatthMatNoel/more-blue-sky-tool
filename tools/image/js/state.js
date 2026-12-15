@@ -1,6 +1,7 @@
 // App state + undo/redo history. Subscribers re-render on change.
 
 import { defaultLayer, normalizeLayer } from './schema.js';
+import { normalizeClouds } from './clouds/schema.js';
 
 const SESSION_KEY = 'mbs.dither.session'; // old name kept on purpose (see presets.js)
 const HISTORY_MAX = 100;
@@ -14,10 +15,12 @@ export function createStore() {
   const state = {
     layers: initial.layers,
     selectedId: initial.selectedId || initial.layers[0]?.id || null,
+    mode: initial.mode === 'clouds' ? 'clouds' : 'photo', // where the tones come from
+    clouds: normalizeClouds(initial.clouds),
     view: { photo: false, photoOpacity: 1, compare: false, zoom: 'fit', stageBg: '#1257ff' },
     workingSize: 1600,
     exportScale: 2,
-    exportFormat: 'png', // png | svg
+    exportFormat: 'png', // png | svg | pngseq (clouds only)
     image: null, // { id, name, W, H, data, bitmap }
   };
 
@@ -26,7 +29,7 @@ export function createStore() {
   let pendingSnapshot = null;
   let commitTimer = null;
 
-  const snapshot = () => JSON.stringify({ layers: state.layers, selectedId: state.selectedId });
+  const snapshot = () => JSON.stringify({ layers: state.layers, selectedId: state.selectedId, clouds: state.clouds });
 
   function emit(what) {
     for (const fn of listeners) fn(state, what);
@@ -49,6 +52,7 @@ export function createStore() {
 
     setView(patch) { Object.assign(state.view, patch); emit('view'); },
     setGlobal(patch) { Object.assign(state, patch); emit('global'); },
+    setMode(mode) { state.mode = mode; saveSession(state); emit('mode'); },
 
     undo() {
       flush();
@@ -81,6 +85,7 @@ export function createStore() {
     const s = JSON.parse(json);
     state.layers = s.layers.map(normalizeLayer);
     state.selectedId = s.selectedId;
+    state.clouds = normalizeClouds(s.clouds);
     saveSession(state);
     emit('layers');
   }
@@ -88,7 +93,7 @@ export function createStore() {
 
 function saveSession(state) {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ layers: state.layers, selectedId: state.selectedId }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ layers: state.layers, selectedId: state.selectedId, mode: state.mode, clouds: state.clouds }));
   } catch { /* storage unavailable */ }
 }
 
@@ -96,7 +101,7 @@ function restoreSession() {
   try {
     const s = JSON.parse(localStorage.getItem(SESSION_KEY));
     if (!s || !Array.isArray(s.layers) || !s.layers.length) return null;
-    return { layers: s.layers.map(normalizeLayer), selectedId: s.selectedId };
+    return { ...s, layers: s.layers.map(normalizeLayer) };
   } catch {
     return null;
   }

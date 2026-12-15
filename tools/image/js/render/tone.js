@@ -6,7 +6,8 @@ const cache = new Map(); // key → { tone, sat }
 const MAX_CACHE = 10;
 
 /**
- * @param {{id:string, W:number, H:number, data:Uint8ClampedArray}} src
+ * @param {{id:string, W:number, H:number, data:Uint8ClampedArray, dw?:number, dh?:number, step?:number}} src
+ *   W×H = working size. Procedural sources may carry fewer pixels: dw×dh, one per `step` working pixels.
  * @param {object} layer
  */
 export function getToneField(src, layer) {
@@ -17,9 +18,9 @@ export function getToneField(src, layer) {
     cache.set(key, hit); // LRU bump
     return hit;
   }
-  const tone = computeTone(src, layer);
-  const sat = buildSAT(tone, src.W, src.H);
-  hit = { tone, sat, W: src.W, H: src.H };
+  const { W, H, dw = W, dh = H, step = 1 } = src;
+  const sat = buildSAT(computeTone(src.data, dw * dh, layer), dw, dh);
+  hit = { sat, W, H, dw, dh, step };
   cache.set(key, hit);
   if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
   return hit;
@@ -29,8 +30,7 @@ export function clearToneCache() {
   cache.clear();
 }
 
-function computeTone({ W, H, data }, l) {
-  const n = W * H;
+function computeTone(data, n, l) {
   const out = new Float32Array(n);
   const invG = 1 / l.gamma;
   const c = l.contrast;
@@ -79,13 +79,13 @@ function buildSAT(tone, W, H) {
   return sat;
 }
 
-/** Average tone in rect [x0,x1) × [y0,y1), clipped to image. */
+/** Average tone in rect [x0,x1) × [y0,y1) (working pixels), clipped to image. */
 export function boxAvg(field, x0, y0, x1, y1) {
-  const { sat, W, H } = field;
-  x0 = Math.max(0, Math.min(W, Math.floor(x0)));
-  x1 = Math.max(0, Math.min(W, Math.ceil(x1)));
-  y0 = Math.max(0, Math.min(H, Math.floor(y0)));
-  y1 = Math.max(0, Math.min(H, Math.ceil(y1)));
+  const { sat, dw: W, dh: H, step } = field;
+  x0 = Math.max(0, Math.min(W, Math.floor(x0 / step)));
+  x1 = Math.max(0, Math.min(W, Math.ceil(x1 / step)));
+  y0 = Math.max(0, Math.min(H, Math.floor(y0 / step)));
+  y1 = Math.max(0, Math.min(H, Math.ceil(y1 / step)));
   const area = (x1 - x0) * (y1 - y0);
   if (area <= 0) return 0;
   const sw = W + 1;

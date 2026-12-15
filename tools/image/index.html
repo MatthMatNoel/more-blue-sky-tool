@@ -16,6 +16,7 @@
     <div class="group">
       <button class="btn" id="btn-open" title="Ouvrir une image (ou glisser-déposer)">Ouvrir…</button>
       <select class="input" id="sel-sample" title="Images de test"></select>
+      <button class="btn" id="btn-clouds" aria-pressed="false" title="Nuages générés et animés, à la place d’une image">Nuages procéduraux</button>
       <input type="file" id="file-input" accept="image/*" hidden>
     </div>
 
@@ -47,6 +48,7 @@
       <select class="input" id="sel-export-format" title="PNG = pixels · SVG = vecteurs (formes, traits, texte)">
         <option value="png" selected>PNG</option>
         <option value="svg">SVG</option>
+        <option value="pngseq" id="opt-pngseq" hidden disabled>PNG séquence</option>
       </select>
       <button class="btn primary" id="btn-export" title="Fond transparent, calques de dithering uniquement (⌘E)">Exporter</button>
     </div>
@@ -55,6 +57,7 @@
   <main class="layout">
     <!-- Left: layers + presets -->
     <aside class="side left">
+      <div class="params" id="cloud-params" hidden></div>
       <section class="block">
         <div class="block-head">
           <span class="label">Calques</span>
@@ -91,6 +94,11 @@
           <canvas id="dither"></canvas>
         </div>
         <div class="drop-hint" id="drop-hint">Déposer une image</div>
+      </div>
+      <div class="timeline" id="timeline" hidden>
+        <button class="btn" id="btn-play" title="Lecture / pause (P)">Pause</button>
+        <input type="range" id="frame" min="0" max="1" step="1" value="0" title="Image de la boucle">
+        <span class="status" id="frame-label"></span>
       </div>
       <footer class="stagebar">
         <div class="group">

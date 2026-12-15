@@ -22,3 +22,11 @@
 .mini:hover { background: var(--panel); color: var(--ink); }
 .mini.danger:hover { color: var(--danger); }
 
+
+/* clouds */
+#cloud-params { flex: none; }
+.timeline { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.timeline[hidden], #cloud-params[hidden] { display: none; }
+.timeline .btn { min-width: 76px; }
+.timeline input { flex: 1; min-width: 0; }
+.timeline .status { min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }

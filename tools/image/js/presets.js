@@ -1,8 +1,9 @@
 // Presets: built-ins + user presets in localStorage, JSON import/export.
-// A preset only stores the layer stack. Every layer goes through normalizeLayer() on load,
+// A preset stores the layer stack, plus the cloud params when saved from procedural clouds. Every layer goes through normalizeLayer() on load,
 // so presets stay valid when params are added, renamed (missing → default) or removed (ignored).
 
 import { normalizeLayer, uid } from './schema.js';
+import { normalizeClouds } from './clouds/schema.js';
 import { createPresetStore } from '../../../shared/js/presetStore.js';
 
 // Storage keys keep the old "dither" name so presets saved before the rename still load.
@@ -10,6 +11,12 @@ const STORE_KEY = 'mbs.dither.presets';
 export const PRESET_FORMAT = 1;
 
 export const BUILTIN = [
+  {
+    // look of the More Blue Sky website
+    id: 'b-site-clouds', name: 'Site clouds', builtin: true,
+    layers: [{ name: 'Tiles', algo: 'tiles', tileSet: 'geometric', cell: 16, variation: 0.32, source: 'cloud', contrast: 0.2 }],
+    clouds: { cover: 0.5, size: 14, stretch: 1, detail: 0.55, sharpness: 6, top: 0.2, driftX: 1, driftY: 0, evolution: 3 },
+  },
   {
     id: 'b-sky-pixels', name: 'Sky pixels', builtin: true,
     layers: [{ name: 'Bayer', algo: 'bayer', matrix: '4', cell: 6, source: 'cloud', contrast: 0.35 }],
@@ -69,9 +76,12 @@ export const exportPresetsJSON = store.exportJSON;
 export const importPresetsJSON = store.importJSON;
 
 /** Strip runtime ids; store only meaningful values. */
-export function addUserPreset(name, layers) {
-  return store.add(name, { layers: layers.map(({ id, ...rest }) => rest) });
+export function addUserPreset(name, layers, clouds) {
+  return store.add(name, { layers: layers.map(({ id, ...rest }) => rest), ...(clouds && { clouds }) });
 }
+
+/** Cloud params of a preset on top of the current ones (format and loop length stay when it has none). */
+export const presetClouds = (preset, current) => (preset.clouds ? normalizeClouds({ ...current, ...preset.clouds }) : current);
 
 /** Turn any preset into a fresh, valid layer stack (new ids). */
 export function instantiate(preset) {

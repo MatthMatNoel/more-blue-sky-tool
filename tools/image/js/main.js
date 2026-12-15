@@ -5,12 +5,15 @@ import { createStore } from './state.js';
 import { Compositor, renderExport } from './render/compositor.js';
 import { renderSVG } from './render/svg.js';
 import { clearToneCache } from './render/tone.js';
+import { renderClouds, samplingStep } from './clouds/clouds.js';
+import { CLOUD_PANEL, normalizeClouds, frameCount, cloudSize } from './clouds/schema.js';
+import { exportPNGSequence } from './export/pngSequence.js';
 import { blueNoise } from '../../../shared/js/dither/matrices.js';
 import { createParamPanel } from '../../../shared/js/ui/params.js';
 import { renderLayerList } from './ui/layerList.js';
 import { isMobile, setupMobileTabs, onLongPress, saveFile } from '../../../shared/js/ui/mobile.js';
 import { renderPresetList } from '../../../shared/js/ui/presetList.js';
-import { BUILTIN, loadUserPresets, addUserPreset, deleteUserPreset, instantiate, exportPresetsJSON, importPresetsJSON } from './presets.js';
+import { BUILTIN, loadUserPresets, addUserPreset, deleteUserPreset, instantiate, presetClouds, exportPresetsJSON, importPresetsJSON } from './presets.js';
 
 const SAMPLES = [
   { name: 'clouds-01', url: '../../assets/samples/clouds-01.jpg' },
@@ -34,6 +37,7 @@ const el = {
 let original = null; // ImageBitmap at full res
 let originalName = 'image';
 let lastRenderMs = 0;
+const anim = { playing: !matchMedia('(prefers-reduced-motion: reduce)').matches, frame: 0, last: 0, exporting: null };
 
 // ── helpers ─────────────────────────────────────────────────────────
 
@@ -63,7 +67,8 @@ async function loadImage(blob, name) {
     return;
   }
   originalName = name.replace(/\.[^.]+$/, '') || 'image';
-  buildSource();
+  if (state.mode === 'photo') buildSource();
+  else store.setMode('photo');
 }
 
 async function loadSample(i) {
@@ -75,7 +80,23 @@ async function loadSample(i) {
 
 /** Downscale original to working size → pixel data shared by preview and export. */
 function buildSource() {
-  if (!original) return;
+  if (state.mode === 'clouds') {
+    const { W, H } = cloudSize(state.clouds, state.workingSize || 2400);
+    const resized = state.image?.W !== W || state.image?.H !== H;
+    anim.frame %= frameCount(state.clouds);
+    state.image = cloudFrame(anim.frame);
+    clearToneCache();
+    if (resized || el.photo.width !== W || el.photo.height !== H) {
+      el.photo.width = W;
+      el.photo.height = H;
+      layoutStage();
+    }
+    if (state.view.photo || state.view.compare) drawCloudPhoto();
+    syncTimeline();
+    scheduleRender();
+    return;
+  }
+  if (!original) { loadSample(0); return; }
   const ow = original.width, oh = original.height;
   const long = state.workingSize || Math.max(ow, oh);
   const s = Math.min(1, long / Math.max(ow, oh));
@@ -90,6 +111,73 @@ function buildSource() {
   compositor.clear();
   layoutStage();
   scheduleRender();
+}
+
+// ── procedural clouds ───────────────────────────────────────────────
+
+function cloudFrame(i) {
+  const { W, H } = cloudSize(state.clouds, state.workingSize || 2400);
+  return renderClouds(state.clouds, W, H, i / frameCount(state.clouds), samplingStep(state.layers));
+}
+
+/** Show the raw clouds in place of the photo (Photo button, Compare). */
+function drawCloudPhoto() {
+  const { data, dw, dh, step } = state.image;
+  const tmp = document.createElement('canvas');
+  tmp.width = dw; tmp.height = dh;
+  tmp.getContext('2d').putImageData(new ImageData(data, dw, dh), 0, 0);
+  el.photo.getContext('2d').drawImage(tmp, 0, 0, dw * step, dh * step);
+}
+
+function syncTimeline() {
+  const count = frameCount(state.clouds);
+  $('btn-play').textContent = anim.playing ? 'Pause' : 'Lecture';
+  $('frame').max = count - 1;
+  $('frame').value = anim.frame;
+  $('frame-label').textContent = `${anim.frame + 1} / ${count}`;
+}
+
+function setPlaying(on) {
+  anim.playing = on;
+  anim.last = 0;
+  syncTimeline();
+  if (on) requestAnimationFrame(tick);
+}
+
+/** Advance by whole frames at the chosen rate: the preview shows exactly the exported frames. */
+let ticking = 0;
+function tick(now) {
+  cancelAnimationFrame(ticking);
+  if (!anim.playing || state.mode !== 'clouds') return;
+  ticking = requestAnimationFrame(tick);
+  if (anim.exporting || state.view.compare) { anim.last = now; return; }
+  const ms = 1000 / state.clouds.fps;
+  if (!anim.last) anim.last = now;
+  const steps = Math.floor((now - anim.last) / ms + 0.05);
+  if (steps < 1) return;
+  anim.last = steps > 8 ? now : anim.last + steps * ms;
+  anim.frame = (anim.frame + steps) % frameCount(state.clouds);
+  buildSource();
+}
+
+function setCloudParam(key, value, { coalesce }) {
+  store.update((s) => { s.clouds = normalizeClouds({ ...s.clouds, [key]: value }); }, { coalesce });
+}
+
+function syncMode() {
+  const clouds = state.mode === 'clouds';
+  $('btn-clouds').setAttribute('aria-pressed', String(clouds));
+  $('cloud-params').hidden = !clouds;
+  $('timeline').hidden = !clouds;
+  const option = $('opt-pngseq');
+  option.hidden = option.disabled = !clouds;
+  if (!clouds && state.exportFormat === 'pngseq') {
+    $('sel-export-format').value = 'png';
+    store.setGlobal({ exportFormat: 'png' });
+  }
+  compositor.clear();
+  buildSource();
+  if (clouds) setPlaying(anim.playing);
 }
 
 // ── render ──────────────────────────────────────────────────────────
@@ -118,13 +206,46 @@ function updateStatus() {
   if (!state.image) return;
   const { W, H } = state.image;
   const { w, h } = exportSize();
+  if (anim.exporting) return;
   el.status.textContent = state.exportFormat === 'svg'
     ? `${W}×${H} · ${lastRenderMs.toFixed(0)} ms · export SVG ${W * state.exportScale}×${H * state.exportScale}`
     : `${W}×${H} · ${lastRenderMs.toFixed(0)} ms · export ${w}×${h}`;
 }
 
 function exportFile() {
+  if (anim.exporting) { anim.exporting.abort(); return; }
+  if (!state.image) return;
+  if (state.exportFormat === 'pngseq') return exportLoop();
   return state.exportFormat === 'svg' ? exportSVG() : exportPNG();
+}
+
+/** Render the whole loop frame by frame. The Export button becomes Cancel meanwhile. */
+async function exportLoop() {
+  const button = $('btn-export');
+  const { W, H, name } = state.image;
+  const { s: scale, w, h } = exportSize();
+  // frozen copies: editing during the export must not change its frames
+  const clouds = { ...state.clouds };
+  const layers = state.layers.map((l) => ({ ...l }));
+  const count = frameCount(clouds), step = samplingStep(layers);
+  anim.exporting = new AbortController();
+  try {
+    const blob = await exportPNGSequence({
+      layers, count, scale,
+      source: (i) => renderClouds(clouds, W, H, i / count, step),
+      signal: anim.exporting.signal,
+      onProgress: (p) => { button.textContent = `Annuler · ${Math.round(p * 100)} %`; },
+    });
+    await download(blob, `${name}-${clouds.duration}s-${clouds.fps}fps-${w}x${h}.zip`);
+    toast(`${count} PNG exportés · ${w}×${h} · ${(blob.size / 1048576).toFixed(1)} Mo`);
+  } catch (err) {
+    toast(err.name === 'AbortError' ? 'Export annulé' : `Export raté : ${err.message}`);
+  } finally {
+    anim.exporting = null;
+    button.textContent = 'Exporter';
+    clearToneCache();
+    updateStatus();
+  }
 }
 
 /** Vector export: real shapes, no canvas size limit. Scale only sets the document size. */
@@ -247,7 +368,7 @@ function randomize(withAlgo) {
 const presetActions = {
   apply(p) {
     const layers = instantiate(p);
-    store.update((s) => { s.layers = layers; s.selectedId = layers[0].id; });
+    store.update((s) => { s.layers = layers; s.selectedId = layers[0].id; s.clouds = presetClouds(p, s.clouds); });
     toast(`Preset « ${p.name} »`);
   },
   append(p) {
@@ -274,6 +395,7 @@ function refreshPresets() {
 // ── UI sync ─────────────────────────────────────────────────────────
 
 const panel = createParamPanel(el.params, PANEL_SCHEMA, setParam, coerce);
+const cloudPanel = createParamPanel($('cloud-params'), CLOUD_PANEL, setCloudParam, coerce);
 
 function refreshLayersUI() {
   renderLayerList(el.layerList, state.layers, state.selectedId, layerActions);
@@ -282,13 +404,22 @@ function refreshLayersUI() {
     panel.sync(l);
     if (document.activeElement !== el.layerName) el.layerName.value = l.name;
   }
+  cloudPanel.sync(state.clouds);
   $('btn-undo').disabled = !store.canUndo();
   $('btn-redo').disabled = !store.canRedo();
 }
 
 store.subscribe((s, what) => {
-  if (what === 'layers') { refreshLayersUI(); scheduleRender(); }
-  if (what === 'view') layoutStage();
+  if (what === 'layers') {
+    refreshLayersUI();
+    if (s.mode === 'clouds') buildSource(); // cloud params or sampling step may have changed
+    else scheduleRender();
+  }
+  if (what === 'mode') syncMode();
+  if (what === 'view') {
+    layoutStage();
+    if (s.mode === 'clouds' && s.image && (s.view.photo || s.view.compare)) drawCloudPhoto();
+  }
   if (what === 'global') updateStatus();
 });
 
@@ -311,6 +442,16 @@ function bindEvents() {
   $('sel-export-scale').addEventListener('change', (e) => store.setGlobal({ exportScale: +e.target.value }));
   $('btn-export').addEventListener('click', exportFile);
   $('sel-export-format').addEventListener('change', (e) => store.setGlobal({ exportFormat: e.target.value }));
+
+
+  // clouds
+  $('btn-clouds').addEventListener('click', () => store.setMode(state.mode === 'clouds' ? 'photo' : 'clouds'));
+  $('btn-play').addEventListener('click', () => setPlaying(!anim.playing));
+  $('frame').addEventListener('input', (e) => {
+    if (anim.playing) setPlaying(false);
+    anim.frame = +e.target.value;
+    buildSource();
+  });
 
   // drag & drop image
   ['dragenter', 'dragover'].forEach((t) => el.stage.addEventListener(t, (e) => {
@@ -341,7 +482,7 @@ function bindEvents() {
   $('preset-save').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $('preset-name').value.trim() || `Preset ${new Date().toLocaleString('fr-FR')}`;
-    addUserPreset(name, state.layers);
+    addUserPreset(name, state.layers, state.mode === 'clouds' ? state.clouds : null);
     $('preset-name').value = '';
     refreshPresets();
     toast(`Preset « ${name} » sauvé`);
@@ -392,6 +533,7 @@ function bindEvents() {
       if (!e.repeat) store.setView({ compare: true });
     }
     else if (e.key === 'h' || e.key === 'H') store.setView({ photo: !state.view.photo });
+    else if ((e.key === 'p' || e.key === 'P') && state.mode === 'clouds') setPlaying(!anim.playing);
     else if (e.key === 'r') randomize(false);
     else if (e.key === 'R') randomize(true);
     else if (e.key === 'n') addLayer();
@@ -425,6 +567,6 @@ refreshLayersUI();
 refreshPresets();
 layoutStage();
 blueNoise(); // warm up the generator before the first render
-loadSample(0);
+syncMode(); // photo: loads the first sample · clouds: starts the animation
 // ASCII layers draw with Absans: re-render once the web font is ready
 document.fonts.load('16px "Absans"').then(() => { compositor.clear(); scheduleRender(); });

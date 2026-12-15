@@ -29,7 +29,7 @@ shared/
   favicon.svg
 assets/samples/       test images
 tools/
-  image/              01 — dithering layers over a photo
+  image/              01 — dithering layers over a photo or animated procedural clouds
   font/               02 — dither / pixelate a font, export OTF
 ```
 
@@ -41,6 +41,8 @@ Stack dithering layers over a photo, export only the dither as a transparent PNG
 
 - **Algorithms**: threshold, Bayer, clustered dot, blue noise, white noise, 6 error-diffusion kernels, halftone (6 dot shapes, angle), pattern tiles (geometric / pinwheel / blocks), dashes with fixed / radial / swirl flow, ASCII (charsets or custom chars).
 - **Tone source**: `Cloud (whiteness)` = min(R,G,B) — isolates white clouds from blue sky.
+- **Procedural clouds** (`Nuages procéduraux` button): GPU fractal noise instead of a photo, same layers on top. Always a seamless loop: the noise lattice repeats after the loop, shifted by the distance drifted, which is why drift is a whole number of cloud sizes.
+- **Animation export** (clouds only): the whole loop as a ZIP of transparent, lossless PNG frames, identical to the preview. Import as an image sequence in After Effects, Premiere, DaVinci…
 - **Masks per layer**: tone range (with dithered softness) and rectangular region. `Hide below` (on by default) clears the layers underneath inside the region.
 - **Working resolution**: preview and export use the same grid, so export = preview. Export scale ×1–×8 (nearest neighbour for pixels, vector-sharp for shapes).
 - **Presets**: saved in the browser (localStorage), export/import as JSON. Presets go through `normalizeLayer()` on load, so they keep working when params are added or changed — missing values get defaults, unknown ones are ignored.
@@ -53,6 +55,7 @@ Stack dithering layers over a photo, export only the dither as a transparent PNG
 | H | toggle photo |
 | R / Shift+R | randomize params / algorithm + params |
 | N | new layer |
+| P | play / pause the clouds |
 | ↑ ↓ | select layer |
 | ⌘Z / ⇧⌘Z | undo / redo |
 | ⌘E | export (PNG or SVG) |
@@ -64,6 +67,8 @@ Stack dithering layers over a photo, export only the dither as a transparent PNG
 - `state.js` — store, undo/redo, session autosave.
 - `presets.js` — built-in + user presets, JSON import/export.
 - `render/` — tone field + summed-area table, matrices, binary/diffusion, glyphs, layer shapes (`layers.js`) sent to a pen: canvas (`pens.js` → preview / PNG) or SVG (`svg.js` → vector export), cached compositor.
+- `clouds/` — cloud params (`schema.js`) and WebGL2 generator (`clouds.js`).
+- `export/` — PNG sequence (`pngSequence.js`) and ZIP writer (`zip.js`). No dependency.
 - `ui/` — param panel, layer list, preset list.
 
 ## Tool 02 — Font
